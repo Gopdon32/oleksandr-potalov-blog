@@ -133,6 +133,10 @@ function renderProfile() {
   av.innerHTML = profile.avatar
     ? `<img src="${esc(mediaUrl(profile.avatar))}" alt="" onerror="this.parentNode.textContent='${esc(initials(profile.name))}'">`
     : esc(initials(profile.name));
+  const sa = $("#storyAvatar");
+  if (sa) sa.innerHTML = profile.avatar
+    ? `<img src="${esc(mediaUrl(profile.avatar))}" alt="" onerror="this.parentNode.textContent='${esc(initials(profile.name))}'">`
+    : esc(initials(profile.name));
   $("#statPosts").textContent = posts.length;
   $("#statVideos").textContent = posts.filter(p => p.type === "video").length;
   $("#statStories").textContent = activeStories().length;
