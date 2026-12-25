@@ -90,6 +90,9 @@ function setSession(value, persist) {
   $("#loginBox").hidden = !!value;
   $("#sessionBox").hidden = !value;
   $("#authorArea").hidden = !value;
+  document.body.classList.toggle("authed", !!value);
+  const pill = $("#authStatusPill");
+  if (pill) pill.textContent = value ? `✅ Увійшли як ${value.login || "автор"}` : "🔒 Не увійшли";
   if (value) $("#sessionLogin").textContent = value.login || "автор";
 }
 function requireSession() {
@@ -155,10 +158,10 @@ async function checkRepoAccess() {
 /* ---------- вхід / вихід / налаштування ---------- */
 async function withBusy(btn, fn) {
   const old = btn.textContent;
-  btn.disabled = true; btn.textContent = "Працюю…";
+  btn.disabled = true; btn.classList.add("is-busy"); btn.textContent = "Працюю…";
   try { await fn(); }
   catch (e) { log("❌ " + e.message); toast("Помилка — дивіться журнал унизу"); }
-  finally { btn.disabled = false; btn.textContent = old; }
+  finally { btn.disabled = false; btn.classList.remove("is-busy"); btn.textContent = old; }
 }
 
 $("#doLogin").addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
@@ -270,22 +273,199 @@ async function uploadMedia(file, folder, title) {
   return path;
 }
 
-function bindPreview(inputId, previewId) {
-  $(inputId).addEventListener("change", () => {
-    const file = $(inputId).files[0];
-    const box = $(previewId);
-    if (!file) { box.style.display = "none"; box.innerHTML = ""; return; }
-    const url = URL.createObjectURL(file);
-    box.innerHTML = file.type.startsWith("video/")
-      ? `<video src="${url}" controls playsinline></video>`
-      : `<img src="${url}" alt="">`;
-    box.style.display = "block";
-    log(`Вибрано: ${file.name} (${(file.size/1048576).toFixed(1)} МБ)`);
-  });
+
+/* ---------- сучасні форми: dropzone, превʼю, лічильники ---------- */
+const fmtSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " МБ"
+  : n >= 1024 ? Math.round(n / 1024) + " КБ" : n + " Б";
+const fmtDuration = (sec) => {
+  if (!isFinite(sec)) return "";
+  const m = Math.floor(sec / 60), s2 = Math.round(sec % 60);
+  return ` · ${m}:${String(s2).padStart(2, "0")}`;
+};
+
+const MEDIA_UI = {
+  postFile:   { zone: "#dropPost",   bar: "#postFileBar",   name: "#postFileName",   meta: "#postFileMeta",   icon: "#postFileIcon",   preview: "#postPreview" },
+  storyFile:  { zone: "#dropStory",  bar: "#storyFileBar",  name: "#storyFileName",  meta: "#storyFileMeta",  icon: "#storyFileIcon",  preview: null },
+  avatarFile: { zone: "#dropAvatar", bar: "#avatarFileBar", name: "#avatarFileName", meta: "#avatarFileMeta", icon: null,               preview: null }
+};
+
+function clearMedia(inputId) {
+  const input = document.getElementById(inputId);
+  if (input) { input.value = ""; input.dispatchEvent(new Event("change")); }
 }
-bindPreview("#postFile", "#postPreview");
-bindPreview("#storyFile", "#storyPreview");
-bindPreview("#avatarFile", "#avatarPreview");
+
+function renderMedia(inputId) {
+  const ui = MEDIA_UI[inputId];
+  const input = document.getElementById(inputId);
+  const file = input.files[0] || null;
+  const zone = $(ui.zone), bar = $(ui.bar);
+  zone.classList.toggle("has-file", !!file);
+  bar.classList.toggle("show", !!file);
+
+  if (ui.preview) {
+    const box = $(ui.preview);
+    if (box.dataset.url) URL.revokeObjectURL(box.dataset.url);
+    box.innerHTML = ""; box.style.display = "none"; delete box.dataset.url;
+    if (file) {
+      const url = URL.createObjectURL(file);
+      box.dataset.url = url;
+      box.innerHTML = file.type.startsWith("video/")
+        ? `<video src="${url}" controls playsinline></video>`
+        : `<img src="${url}" alt="">`;
+      box.style.display = "block";
+    }
+  }
+  if (inputId === "storyFile") renderStoryPhone(file);
+  if (inputId === "avatarFile") renderAvatarPreview(file);
+  if (inputId === "postFile") {
+    const badge = $("#postTypeBadge");
+    badge.textContent = !file ? "✍️ Текстовий пост"
+      : file.type.startsWith("video/") ? "🎬 Відеопост" : "🖼️ Фотопост";
+    badge.classList.toggle("has-media", !!file);
+  }
+  if (!file) return;
+
+  $(ui.name).textContent = file.name;
+  if (ui.icon) $(ui.icon).textContent = file.type.startsWith("video/") ? "🎬" : "🖼️";
+  const meta = $(ui.meta);
+  meta.textContent = fmtSize(file.size);
+  const url = URL.createObjectURL(file);
+  if (file.type.startsWith("image/")) {
+    const img = new Image();
+    img.onload = () => { meta.textContent = `${fmtSize(file.size)} · ${img.naturalWidth}×${img.naturalHeight}`; URL.revokeObjectURL(url); };
+    img.src = url;
+  } else if (file.type.startsWith("video/")) {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => {
+      meta.textContent = `${fmtSize(file.size)} · ${v.videoWidth}×${v.videoHeight}${fmtDuration(v.duration)}`;
+      URL.revokeObjectURL(url);
+    };
+    v.src = url;
+  }
+  log(`Вибрано: ${file.name} (${fmtSize(file.size)})`);
+}
+
+function renderStoryPhone(file) {
+  const screen = $("#storyPhoneScreen");
+  screen.querySelectorAll("img,video").forEach(el => {
+    if (el.dataset.url) URL.revokeObjectURL(el.dataset.url);
+    el.remove();
+  });
+  $("#storyPhonePlaceholder").style.display = file ? "none" : "";
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const el = document.createElement(file.type.startsWith("video/") ? "video" : "img");
+  el.src = url; el.dataset.url = url;
+  if (el.tagName === "VIDEO") { el.muted = true; el.loop = true; el.playsInline = true; el.autoplay = true; }
+  screen.prepend(el);
+}
+
+function renderAvatarPreview(file) {
+  const box = $("#profilePreviewAvatar");
+  if (!file) { box.innerHTML = "ОП"; return; }
+  const url = URL.createObjectURL(file);
+  box.innerHTML = `<img src="${url}" alt="">`;
+}
+
+function assignFile(inputId, file) {
+  const input = document.getElementById(inputId);
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event("change"));
+}
+
+Object.keys(MEDIA_UI).forEach(inputId => {
+  const input = document.getElementById(inputId);
+  const zone = $(MEDIA_UI[inputId].zone);
+  input.addEventListener("change", () => renderMedia(inputId));
+  ["dragenter", "dragover"].forEach(ev => zone.addEventListener(ev, (e) => {
+    e.preventDefault(); zone.classList.add("is-drag");
+  }));
+  ["dragleave", "drop"].forEach(ev => zone.addEventListener(ev, (e) => {
+    e.preventDefault(); zone.classList.remove("is-drag");
+  }));
+  zone.addEventListener("drop", (e) => {
+    const file = [...e.dataTransfer.files].find(f =>
+      f.type.startsWith("image/") || (inputId !== "avatarFile" && f.type.startsWith("video/")));
+    if (file) assignFile(inputId, file);
+    else toast(inputId === "avatarFile" ? "Сюди можна тільки фото" : "Сюди можна фото або відео");
+  });
+  zone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); }
+  });
+});
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-clear-file]");
+  if (btn) clearMedia(btn.dataset.clearFile);
+});
+// Вставка з буфера обміну (Ctrl+V) — у пост, якщо фокус не в текстовому полі з текстом
+document.addEventListener("paste", (e) => {
+  if (!session) return;
+  const file = [...(e.clipboardData?.files || [])].find(f =>
+    f.type.startsWith("image/") || f.type.startsWith("video/"));
+  if (!file) return;
+  if (e.clipboardData.getData("text")) return;
+  const zone = document.activeElement?.closest?.(".dropzone");
+  const target = zone?.querySelector("input[type=file]")?.id || "postFile";
+  assignFile(target, file);
+  toast("Файл вставлено з буфера 📋");
+});
+
+/* Лічильники, авто-висота, живі превʼю */
+function refreshCounters() {
+  $("#postTitleCount").textContent = `${$("#postTitle").value.length} / 120`;
+  const n = $("#postCaption").value.length;
+  $("#postCaptionCount").textContent = `${n} ${n === 1 ? "символ" : n >= 2 && n <= 4 ? "символи" : "символів"}`;
+  $("#storyCaptionCount").textContent = `${$("#storyCaption").value.length} / 90`;
+  $("#storyPhoneCaption").textContent = $("#storyCaption").value.trim();
+}
+["postTitle", "postCaption", "storyCaption"].forEach(id =>
+  document.getElementById(id).addEventListener("input", refreshCounters));
+document.querySelectorAll("textarea.auto-grow").forEach(ta => {
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(340, ta.scrollHeight) + "px"; };
+  ta.addEventListener("input", grow); grow();
+});
+
+function updateProfilePreview() {
+  const name = $("#profileName").value.trim() || "Олександр Поталов";
+  $("#profilePreviewName").textContent = name;
+  $("#profilePreviewUsername").textContent = "@" + ($("#profileUsername").value.trim().replace(/^@/, "") || "oleksandr.potalov");
+  $("#profilePreviewBio").textContent = $("#profileBio").value.trim();
+  if (!$("#avatarFile").files[0]) {
+    $("#profilePreviewAvatar").textContent =
+      name.split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase() || "ОП";
+  }
+}
+["profileName", "profileUsername", "profileBio"].forEach(id =>
+  document.getElementById(id).addEventListener("input", updateProfilePreview));
+
+/* Показати/сховати пароль, журнал, активний пункт меню */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-toggle-password]");
+  if (!btn) return;
+  const input = document.getElementById(btn.dataset.togglePassword);
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.textContent = show ? "🙈" : "👁️";
+  btn.setAttribute("aria-label", show ? "Сховати пароль" : "Показати пароль");
+  input.focus();
+});
+$("#clearLog").addEventListener("click", () => { $("#log").textContent = ""; });
+const navLinks = [...document.querySelectorAll("[data-nav]")];
+const navObserver = new IntersectionObserver((entries) => {
+  entries.forEach(en => {
+    if (en.isIntersecting)
+      navLinks.forEach(a => a.classList.toggle("is-active", a.getAttribute("href") === "#" + en.target.id));
+  });
+}, { rootMargin: "-30% 0px -60% 0px" });
+["access", "post", "story", "profile", "manage", "journal"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) navObserver.observe(el);
+});
+refreshCounters();
+updateProfilePreview();
 
 $("#publishPost").addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
   requireSession();
@@ -306,9 +486,10 @@ $("#publishPost").addEventListener("click", (e) => withBusy(e.currentTarget, asy
   await putJsonFile("data/posts.json", value, `post: ${title || caption.slice(0, 60) || type}`, sha);
   log("🎉 Пост опубліковано! Сайт оновиться за 1–2 хвилини — оновіть сторінку блогу.");
   toast("Пост опубліковано 🎉");
-  $("#postFile").value = ""; $("#postTitle").value = ""; $("#postCaption").value = "";
+  clearMedia("postFile");
+  $("#postTitle").value = ""; $("#postCaption").value = "";
   $("#postPinned").checked = false;
-  $("#postPreview").style.display = "none";
+  refreshCounters();
 }));
 
 $("#publishStory").addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
@@ -318,7 +499,7 @@ $("#publishStory").addEventListener("click", (e) => withBusy(e.currentTarget, as
   if (!file && !caption) throw new Error("Додайте фото/відео або текст історії.");
   const type = mediaKind(file);
   const media = file ? await uploadMedia(file, "stories", caption) : "";
-  const ttl = $("#storyTtl").value;
+  const ttl = document.querySelector('input[name="storyTtl"]:checked')?.value || "24h";
   const expiresAt = ttl === "forever" ? null
     : new Date(Date.now() + (ttl === "7d" ? 7 : 1) * 864e5).toISOString();
   log("Додаю історію…");
@@ -330,8 +511,9 @@ $("#publishStory").addEventListener("click", (e) => withBusy(e.currentTarget, as
   await putJsonFile("data/stories.json", value, `story: ${caption.slice(0, 60) || type}`, sha);
   log("🎉 Історію опубліковано! Сайт оновиться за 1–2 хвилини.");
   toast("Історію опубліковано 🎉");
-  $("#storyFile").value = ""; $("#storyCaption").value = "";
-  $("#storyPreview").style.display = "none";
+  clearMedia("storyFile");
+  $("#storyCaption").value = "";
+  refreshCounters();
 }));
 
 async function loadProfileIntoForm() {
@@ -342,6 +524,7 @@ async function loadProfileIntoForm() {
     if (p.name) $("#profileName").value = p.name;
     if (p.username) $("#profileUsername").value = p.username;
     if (typeof p.bio === "string") $("#profileBio").value = p.bio;
+    updateProfilePreview();
   } catch {}
 }
 
@@ -376,7 +559,7 @@ async function loadManage() {
       : `<span style="width:58px;height:58px;border-radius:12px;background:var(--surface-soft);display:grid;place-items:center;font-size:24px;flex:0 0 auto">✍️</span>`;
     return `<div class="manage-item">${media}
       <div class="grow"><strong>${esc(x.title || x.caption || "(без підпису)")}</strong>
-      <small>${kind === "posts" ? "Пост" : "Історія"} · ${esc(x.type)} · ${new Date(x.date).toLocaleString("uk-UA")}</small></div>
+      <small><span class="manage-badge">${kind === "posts" ? "Пост" : "Історія"}</span><span class="manage-badge">${x.type === "video" ? "🎬 Відео" : x.type === "photo" ? "🖼️ Фото" : "✍️ Текст"}</span>${new Date(x.date).toLocaleString("uk-UA")}</small></div>
       <button class="btn btn-ghost danger" data-delete-kind="${kind}" data-delete-id="${esc(x.id)}">Видалити</button>
     </div>`;
   };
