@@ -1,1 +1,12 @@
-{"stories":[]}
+{
+  "stories": [
+    {
+      "id": "my3ieclq2s8d",
+      "type": "video",
+      "caption": "",
+      "media": "media/stories/2026-12-25-video-2026-12-25-21-47-28-mp4-w3i4s4.mp4",
+      "date": "2026-12-25T21:35:10.670Z",
+      "expiresAt": "2026-12-26T21:35:10.157Z"
+    }
+  ]
+}
