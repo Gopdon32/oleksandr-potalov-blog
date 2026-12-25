@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 600000,
+  "salt": "KxHTOAcPNyG/JFbLRWvzUA==",
+  "iv": "t6+V3+2pS3A4NChE",
+  "data": "z17hvcn5PIbqZg9+dw7SmfiUWihAxdZ99QEO6bfTs8h3dpOFJAIGpWVSv4rUImqjqebdZ4l5PCcpdPp3Q0lVFyl130F7dLd4pfVepynhHWM1INrXaKSIQYVVdcCOD4qwoQ+ZVUTtx0JglMx+m4/fLJhBF9e8i9lFBoPJWg5fk8jyyCF2l02F7BJp/n0iOlmuSijqGQkAIa8A4ppUsenScpYfcOuB1EqdbxaVCME7d1HOIX23rQ7uBQPBxYg=",
+  "note": "Доступ до адмінки блогу Олександра Поталова. Розшифровується логіном і паролем автора в браузері (admin.html)."
+}
