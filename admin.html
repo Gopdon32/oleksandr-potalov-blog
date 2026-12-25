@@ -5,115 +5,158 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Адмінка — блог Олександра Поталова</title>
   <meta name="robots" content="noindex">
+  <script>try{var t=localStorage.getItem('op_blog_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./"><span class="brand-mark">ОП</span><span>Блог Олександра</span></a>
-    <nav class="topnav"><a href="./">← Дивитися блог</a></nav>
+    <nav class="topnav"><a href="./">← Дивитися блог</a>
+      <button class="theme-toggle" data-theme-toggle aria-label="Темна тема">🌙</button>
+    </nav>
   </header>
 
   <main class="page admin-page">
     <h1 style="margin:6px 0 8px">Адмінка автора ✍️</h1>
     <p class="muted" style="line-height:1.65;margin-top:0">
-      Тут публікуються фото, відео, пости й історії. Усе зберігається прямо в GitHub-репозиторії блогу —
-      окремого сервера немає. Після публікації сайт оновиться приблизно за 1–2 хвилини.
+      Тут публікуються фото, відео, пости й історії. Після публікації сайт
+      оновиться приблизно за 1–2 хвилини.
     </p>
 
     <section class="card admin-card" id="access">
-      <h2>1. Доступ до GitHub</h2>
-      <p class="muted" style="line-height:1.65">
-        Вставте свій GitHub-токен один раз — він збережеться <strong>тільки на цьому пристрої</strong>
-        у браузері й нікуди, крім GitHub, не надсилається. Нікому його не показуйте.
-      </p>
-      <div class="grid2">
-        <div class="field"><label for="owner">Власник репозиторію</label>
-          <input type="text" id="owner" value="Gopdon32" autocomplete="off"></div>
-        <div class="field"><label for="repo">Репозиторій</label>
-          <input type="text" id="repo" value="oleksandr-potalov-blog" autocomplete="off"></div>
+      <h2>Вхід автора</h2>
+      <div id="loginBox">
+        <div class="grid2">
+          <div class="field"><label for="loginName">Логін</label>
+            <input type="text" id="loginName" autocomplete="username" placeholder="Наприклад: oleksandr"></div>
+          <div class="field"><label for="loginPassword">Пароль</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Ваш пароль від блогу"></div>
+        </div>
+        <button class="btn btn-primary" id="doLogin">Увійти</button>
+        <p class="muted" style="line-height:1.6;margin-bottom:0">
+          Логін і пароль вам дає Денис. GitHub для публікації не потрібен —
+          усе відбувається просто тут, у браузері.
+        </p>
       </div>
-      <div class="grid2">
+      <div id="sessionBox" hidden>
+        <p class="notice success" style="margin:0 0 14px">✅ Ви увійшли як <strong id="sessionLogin"></strong>. Можна публікувати!</p>
+        <button class="btn btn-ghost" id="doLogout">Вийти</button>
+      </div>
+
+      <details id="setupDetails">
+        <summary>Перше налаштування / зміна пароля (тільки для Дениса)</summary>
+        <div class="notice" style="margin:14px 0">
+          <strong>Як це працює.</strong> GitHub Pages — статичний сайт без сервера,
+          тому «справжнього» логіна там немає. Натомість тут: Денис один раз вводить
+          GitHub-токен, який має право писати <em>тільки в цей репозиторій блогу</em>,
+          і задає логін+пароль для дяді. Токен шифрується цим паролем (AES-GCM,
+          ключ через PBKDF2 на 600&nbsp;000 ітерацій) і в зашифрованому вигляді
+          зберігається в репозиторії. Дядя вводить логін+пароль — браузер
+          розшифровує токен і публікує від його імені. Токен у відкритому вигляді
+          ніде не лежить і в чат не надсилається.<br><br>
+          <strong>Важливо:</strong> зашифрований файл публічний, тож пароль можна
+          намагатися підібрати офлайн. Тому пароль — довга фраза з 4+ слів
+          (мінімум 10 символів, краще 20+), не та сама, що від пошти чи банку.
+          Найгірше, що дає вгаданий пароль, — право писати в цей блог; лікується
+          відкликанням токена в GitHub і повторним налаштуванням тут.
+        </div>
+        <ol style="line-height:1.7">
+          <li>Створи <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained токен</a>:
+            назва <code>blog-admin</code>, Repository access → <em>Only select repositories</em> →
+            <code>oleksandr-potalov-blog</code>, Permissions → <strong>Contents: Read and write</strong>,
+            строк дії — максимально довгий (постав собі нагадування про закінчення:
+            коли токен прострочиться, адмінка перестане публікувати, поки не повториш це налаштування з новим).</li>
+          <li>Встав токен нижче, придумай логін і пароль для дяді.</li>
+          <li>Натисни «Створити доступ» — сторінка сама зашифрує токен і закомітить
+            <code>data/admin.enc.json</code>. Потім передай дяді логін+пароль особисто, не в коментарях.</li>
+        </ol>
+        <div class="grid2">
+          <div class="field"><label for="owner">Власник репозиторію</label>
+            <input type="text" id="owner" value="Gopdon32" autocomplete="off"></div>
+          <div class="field"><label for="repo">Репозиторій</label>
+            <input type="text" id="repo" value="oleksandr-potalov-blog" autocomplete="off"></div>
+        </div>
         <div class="field"><label for="branch">Гілка</label>
           <input type="text" id="branch" value="main" autocomplete="off"></div>
-        <div class="field"><label for="token">GitHub-токен</label>
-          <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
-          <small>Fine-grained token тільки для цього репозиторію, дозвіл Contents: Read and write.</small></div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-primary" id="saveAccess">Зберегти й перевірити</button>
-        <button class="btn btn-ghost" id="clearAccess">Забути токен на цьому пристрої</button>
-      </div>
-      <details>
-        <summary>Як отримати токен (один раз, 3 хвилини)</summary>
-        <ol>
-          <li>Увійдіть на <a href="https://github.com" target="_blank" rel="noopener">github.com</a> під своїм акаунтом. Якщо акаунта немає — зареєструйтеся, це безкоштовно.</li>
-          <li>Попросіть Дениса додати ваш акаунт співробітником (collaborator) цього репозиторію — без цього публікувати не вийде. Чужий токен не використовуйте.</li>
-          <li>Відкрийте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">створення fine-grained токена</a>.</li>
-          <li>Назва: <code>blog</code>. Repository access: <em>Only select repositories</em> → <code>oleksandr-potalov-blog</code>.</li>
-          <li>Permissions → Repository permissions → <strong>Contents: Read and write</strong>. Інше не чіпайте.</li>
-          <li>Generate token → скопіюйте й вставте вище. GitHub показує його лише один раз.</li>
-        </ol>
+        <div class="field"><label for="setupToken">GitHub-токен (тільки цей репозиторій, Contents: Read and write)</label>
+          <input type="password" id="setupToken" placeholder="github_pat_…" autocomplete="off">
+          <small>Вводиться один раз тут, у браузері. У зашифрованому вигляді піде в репозиторій, у відкритому — нікуди.</small></div>
+        <div class="grid2">
+          <div class="field"><label for="setupLogin">Логін для автора</label>
+            <input type="text" id="setupLogin" placeholder="oleksandr" autocomplete="off"></div>
+          <div class="field"><label for="setupPassword">Пароль для автора (фраза з 4+ слів)</label>
+            <input type="password" id="setupPassword" autocomplete="new-password"></div>
+        </div>
+        <div class="field"><label for="setupPassword2">Пароль ще раз</label>
+          <input type="password" id="setupPassword2" autocomplete="new-password"></div>
+        <button class="btn btn-primary" id="doSetup">Створити доступ</button>
+        <p class="muted" style="line-height:1.6">
+          Повторне налаштування замінює логін, пароль і токен: старий пароль
+          одразу перестане працювати.
+        </p>
       </details>
     </section>
 
-    <section class="card admin-card" id="post">
-      <h2>2. Новий пост</h2>
-      <p class="muted">Фото, відео або просто текст — як у стрічці Instagram.</p>
-      <div class="field"><label for="postFile">Фото або відео (необов’язково для текстового поста)</label>
-        <input type="file" id="postFile" accept="image/*,video/*">
-        <small>Відео краще до 25 МБ і у форматі MP4. Жорстка межа GitHub — 100 МБ на файл; великі відео стисніть до 720p.</small>
-        <div class="preview" id="postPreview"></div>
-      </div>
-      <div class="field"><label for="postTitle">Заголовок (необов’язково)</label>
-        <input type="text" id="postTitle" placeholder="Наприклад: З Різдвом! 🎄"></div>
-      <div class="field"><label for="postCaption">Підпис / текст поста</label>
-        <textarea id="postCaption" placeholder="Напишіть кілька теплих слів…"></textarea></div>
-      <label class="check"><input type="checkbox" id="postPinned">
-        <span>📌 Закріпити зверху стрічки</span></label>
-      <button class="btn btn-primary" id="publishPost">Опублікувати пост</button>
-    </section>
+    <div id="authorArea" hidden>
+      <section class="card admin-card" id="post">
+        <h2>Новий пост</h2>
+        <p class="muted">Фото, відео або просто текст — як у стрічці Instagram.</p>
+        <div class="field"><label for="postFile">Фото або відео (необов’язково для текстового поста)</label>
+          <input type="file" id="postFile" accept="image/*,video/*">
+          <small>Відео краще до 25 МБ і у форматі MP4. Жорстка межа — 100 МБ на файл; великі відео стисніть до 720p.</small>
+          <div class="preview" id="postPreview"></div>
+        </div>
+        <div class="field"><label for="postTitle">Заголовок (необов’язково)</label>
+          <input type="text" id="postTitle" placeholder="Наприклад: З Різдвом! 🎄"></div>
+        <div class="field"><label for="postCaption">Підпис / текст поста</label>
+          <textarea id="postCaption" placeholder="Напишіть кілька теплих слів…"></textarea></div>
+        <label class="check"><input type="checkbox" id="postPinned">
+          <span>📌 Закріпити зверху стрічки</span></label>
+        <button class="btn btn-primary" id="publishPost">Опублікувати пост</button>
+      </section>
 
-    <section class="card admin-card" id="story">
-      <h2>3. Нова історія</h2>
-      <p class="muted">Кружечок зверху блогу, відкривається на весь екран — як stories в Instagram.</p>
-      <div class="field"><label for="storyFile">Фото або коротке відео</label>
-        <input type="file" id="storyFile" accept="image/*,video/*">
-        <div class="preview" id="storyPreview"></div>
-      </div>
-      <div class="field"><label for="storyCaption">Підпис до історії</label>
-        <input type="text" id="storyCaption" placeholder="Наприклад: Сьогодні граю… 🎹"></div>
-      <div class="field"><label for="storyTtl">Скільки показувати</label>
-        <select id="storyTtl">
-          <option value="24h" selected>24 години (як в Instagram)</option>
-          <option value="7d">7 днів</option>
-          <option value="forever">Завжди (актуальне)</option>
-        </select></div>
-      <button class="btn btn-primary" id="publishStory">Опублікувати історію</button>
-    </section>
+      <section class="card admin-card" id="story">
+        <h2>Нова історія</h2>
+        <p class="muted">Кружечок зверху блогу, відкривається на весь екран — як stories в Instagram.</p>
+        <div class="field"><label for="storyFile">Фото або коротке відео</label>
+          <input type="file" id="storyFile" accept="image/*,video/*">
+          <div class="preview" id="storyPreview"></div>
+        </div>
+        <div class="field"><label for="storyCaption">Підпис до історії</label>
+          <input type="text" id="storyCaption" placeholder="Наприклад: Сьогодні граю… 🎹"></div>
+        <div class="field"><label for="storyTtl">Скільки показувати</label>
+          <select id="storyTtl">
+            <option value="24h" selected>24 години (як в Instagram)</option>
+            <option value="7d">7 днів</option>
+            <option value="forever">Завжди (актуальне)</option>
+          </select></div>
+        <button class="btn btn-primary" id="publishStory">Опублікувати історію</button>
+      </section>
 
-    <section class="card admin-card" id="profile">
-      <h2>4. Профіль</h2>
-      <div class="grid2">
-        <div class="field"><label for="profileName">Ім’я</label>
-          <input type="text" id="profileName" value="Олександр Поталов"></div>
-        <div class="field"><label for="profileUsername">Нік</label>
-          <input type="text" id="profileUsername" value="oleksandr.potalov"></div>
-      </div>
-      <div class="field"><label for="profileBio">Про себе</label>
-        <textarea id="profileBio" style="min-height:80px">Музика, відео, фото й теплі моменти з життя 🎶</textarea></div>
-      <div class="field"><label for="avatarFile">Фото профілю (необов’язково)</label>
-        <input type="file" id="avatarFile" accept="image/*">
-        <div class="preview" id="avatarPreview"></div>
-      </div>
-      <button class="btn btn-primary" id="saveProfile">Зберегти профіль</button>
-    </section>
+      <section class="card admin-card" id="profile">
+        <h2>Профіль</h2>
+        <div class="grid2">
+          <div class="field"><label for="profileName">Ім’я</label>
+            <input type="text" id="profileName" value="Олександр Поталов"></div>
+          <div class="field"><label for="profileUsername">Нік</label>
+            <input type="text" id="profileUsername" value="oleksandr.potalov"></div>
+        </div>
+        <div class="field"><label for="profileBio">Про себе</label>
+          <textarea id="profileBio" style="min-height:80px">Музика, відео, фото й теплі моменти з життя 🎶</textarea></div>
+        <div class="field"><label for="avatarFile">Фото профілю (необов’язково)</label>
+          <input type="file" id="avatarFile" accept="image/*">
+          <div class="preview" id="avatarPreview"></div>
+        </div>
+        <button class="btn btn-primary" id="saveProfile">Зберегти профіль</button>
+      </section>
 
-    <section class="card admin-card" id="manage">
-      <h2>5. Керування публікаціями</h2>
-      <p class="muted">Завантажте список і видаляйте зайве. Видалення прибирає пост зі стрічки; сам файл медіа лишається в репозиторії (його можна прибрати вручну на GitHub).</p>
-      <button class="btn btn-ghost" id="loadManage">Показати мої пости й історії</button>
-      <div id="manageList" style="margin-top:10px"></div>
-    </section>
+      <section class="card admin-card" id="manage">
+        <h2>Керування публікаціями</h2>
+        <p class="muted">Завантажте список і видаляйте зайве. Видалення прибирає пост зі стрічки; сам файл медіа лишається в репозиторії.</p>
+        <button class="btn btn-ghost" id="loadManage">Показати мої пости й історії</button>
+        <div id="manageList" style="margin-top:10px"></div>
+      </section>
+    </div>
 
     <section class="card admin-card">
       <h2>Журнал</h2>
@@ -122,6 +165,7 @@
   </main>
 
   <div class="toast" id="toast" hidden></div>
+  <script src="assets/theme.js"></script>
   <script src="assets/admin.js"></script>
 </body>
 </html>
