@@ -13,6 +13,7 @@
   <header class="topbar">
     <a class="brand" href="./"><span class="brand-mark">ОП</span><span>Блог Олександра</span></a>
     <nav class="topnav"><a href="./">← Дивитися блог</a>
+      <span class="auth-pill" id="authStatusPill">🔒 Не увійшли</span>
       <button class="theme-toggle" data-theme-toggle aria-label="Темна тема">🌙</button>
     </nav>
   </header>
@@ -28,7 +29,6 @@
         <a href="#manage" data-nav class="nav-author"><span class="nav-ico">🗂️</span>Публікації</a>
         <a href="#journal" data-nav><span class="nav-ico">📋</span>Журнал</a>
       </div>
-      <p class="admin-nav-note">Фото й відео можна перетягувати мишкою просто у форму або вставляти з буфера обміну (Ctrl+V).</p>
     </aside>
 
     <main class="admin-main">
@@ -39,7 +39,6 @@
             <h1>Адмінка автора ✍️</h1>
             <p>Публікуйте фото, відео, пости й історії — як в Instagram, тільки на власному блозі. Сайт оновлюється за 1–2 хвилини після публікації.</p>
           </div>
-          <span class="auth-pill" id="authStatusPill">🔒 Не увійшли</span>
         </div>
       </section>
 
@@ -72,65 +71,6 @@
           </div>
         </div>
 
-        <details class="setup" id="setupDetails">
-          <summary>⚙️ Перше налаштування / зміна пароля (тільки для Дениса)</summary>
-          <div class="notice" style="margin:16px 0">
-            <strong>Як це працює.</strong> GitHub Pages — статичний сайт без сервера,
-            тому «справжнього» логіна там немає. Натомість тут: Денис один раз вводить
-            GitHub-токен, який має право писати <em>тільки в цей репозиторій блогу</em>,
-            і задає логін+пароль для дяді. Токен шифрується цим паролем (AES-GCM,
-            ключ через PBKDF2 на 600&nbsp;000 ітерацій) і в зашифрованому вигляді
-            зберігається в репозиторії. Дядя вводить логін+пароль — браузер
-            розшифровує токен і публікує від його імені. Токен у відкритому вигляді
-            ніде не лежить і в чат не надсилається.<br><br>
-            <strong>Важливо:</strong> зашифрований файл публічний, тож пароль можна
-            намагатися підібрати офлайн. Тому пароль — довга фраза з 4+ слів
-            (мінімум 10 символів, краще 20+), не та сама, що від пошти чи банку.
-            Найгірше, що дає вгаданий пароль, — право писати в цей блог; лікується
-            відкликанням токена в GitHub і повторним налаштуванням тут.
-          </div>
-          <ol style="line-height:1.7">
-            <li>Створи <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained токен</a>:
-              назва <code>blog-admin</code>, Repository access → <em>Only select repositories</em> →
-              <code>oleksandr-potalov-blog</code>, Permissions → Contents → обов’язково перемкнути
-              з <em>Read-only</em> (це значення за замовчуванням!) на <strong>Read and write</strong>,
-              строк дії — максимально довгий (постав собі нагадування про закінчення:
-              коли токен прострочиться, адмінка перестане публікувати, поки не повториш це налаштування з новим).</li>
-            <li>Встав токен нижче, придумай логін і пароль для дяді.</li>
-            <li>Натисни «Створити доступ» — сторінка сама зашифрує токен і закомітить
-              <code>data/admin.enc.json</code>. Потім передай дяді логін+пароль особисто, не в коментарях.</li>
-          </ol>
-          <div class="grid2">
-            <div class="field"><label for="owner">Власник репозиторію</label>
-              <input type="text" id="owner" value="Gopdon32" autocomplete="off"></div>
-            <div class="field"><label for="repo">Репозиторій</label>
-              <input type="text" id="repo" value="oleksandr-potalov-blog" autocomplete="off"></div>
-          </div>
-          <div class="field"><label for="branch">Гілка</label>
-            <input type="text" id="branch" value="main" autocomplete="off"></div>
-          <div class="field"><label for="setupToken">GitHub-токен (тільки цей репозиторій, Contents: Read and write)</label>
-            <div class="password-wrap">
-              <input type="password" id="setupToken" placeholder="github_pat_…" autocomplete="off">
-              <button type="button" class="password-toggle" data-toggle-password="setupToken" aria-label="Показати токен">👁️</button>
-            </div>
-            <small>Вводиться один раз тут, у браузері. У зашифрованому вигляді піде в репозиторій, у відкритому — нікуди.</small></div>
-          <div class="grid2">
-            <div class="field"><label for="setupLogin">Логін для автора</label>
-              <input type="text" id="setupLogin" placeholder="Oleksandr" autocomplete="off"></div>
-            <div class="field"><label for="setupPassword">Пароль для автора (фраза з 4+ слів)</label>
-              <div class="password-wrap">
-                <input type="password" id="setupPassword" autocomplete="new-password">
-                <button type="button" class="password-toggle" data-toggle-password="setupPassword" aria-label="Показати пароль">👁️</button>
-              </div></div>
-          </div>
-          <div class="field"><label for="setupPassword2">Пароль ще раз</label>
-            <input type="password" id="setupPassword2" autocomplete="new-password"></div>
-          <button class="btn btn-primary" id="doSetup">Створити доступ</button>
-          <p class="muted" style="line-height:1.6">
-            Повторне налаштування замінює логін, пароль і токен: старий пароль
-            одразу перестане працювати.
-          </p>
-        </details>
       </section>
 
       <div id="authorArea" hidden style="display:contents">

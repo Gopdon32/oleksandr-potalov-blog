@@ -58,24 +58,6 @@ async function deriveKey(login, password, salt, iterations) {
     material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
-async function encryptAccess(login, password, payload) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(login, password, salt, ITERATIONS);
-  const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv }, key,
-    new TextEncoder().encode(JSON.stringify(payload)));
-  return {
-    v: 1,
-    kdf: "PBKDF2-SHA256",
-    iterations: ITERATIONS,
-    salt: bytesToB64(salt),
-    iv: bytesToB64(iv),
-    data: bytesToB64(new Uint8Array(cipher)),
-    note: "Доступ до адмінки блогу Олександра Поталова. Розшифровується логіном і паролем автора в браузері (admin.html)."
-  };
-}
-
 async function decryptAccess(login, password, enc) {
   const key = await deriveKey(login, password, b64ToBytes(enc.salt), enc.iterations || ITERATIONS);
   const plain = await crypto.subtle.decrypt(
@@ -92,7 +74,7 @@ function setSession(value, persist) {
   $("#authorArea").hidden = !value;
   document.body.classList.toggle("authed", !!value);
   const pill = $("#authStatusPill");
-  if (pill) pill.textContent = value ? `✅ Увійшли як ${value.login || "автор"}` : "🔒 Не увійшли";
+  if (pill) pill.textContent = value ? `✅ ${value.login || "автор"}` : "🔒 Не увійшли";
   if (value) $("#sessionLogin").textContent = value.login || "автор";
 }
 function requireSession() {
@@ -115,7 +97,7 @@ async function api(path, options = {}) {
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const hint = r.status === 401 ? " Токен недійсний або прострочений — Денису треба повторити налаштування з новим токеном."
+    const hint = r.status === 401 ? " Токен недійсний або прострочений — Денису треба оновити доступ новим токеном."
       : r.status === 403 ? " Токен бачить репозиторій, але не має права запису. Відкрийте github.com/settings/personal-access-tokens → ваш токен → Repository access: Only select repositories → позначте цей репозиторій; Permissions → Contents → саме Read and write (за замовчуванням там Read-only!) → Update token. Потім поверніться сюди й натисніть кнопку ще раз — поля не зітруться."
       : r.status === 404 ? " Не знайдено: перевірте власника й назву репозиторію в налаштуванні."
       : r.status === 409 || r.status === 422 ? " Файл змінився — спробуйте ще раз."
@@ -171,7 +153,7 @@ $("#doLogin").addEventListener("click", (e) => withBusy(e.currentTarget, async (
   log("Перевіряю логін і пароль…");
   const r = await fetch(ENC_PATH + "?v=" + Date.now(), { cache: "no-store" });
   if (r.status === 404)
-    throw new Error("Доступ ще не створено. Денис має один раз виконати «Перше налаштування» нижче.");
+    throw new Error("Доступ ще не створено — зверніться до Дениса.");
   if (!r.ok) throw new Error("Не вдалося завантажити файл доступу (" + r.status + ").");
   const enc = await r.json();
   let payload;
@@ -198,49 +180,6 @@ $("#doLogout").addEventListener("click", () => {
   log("Ви вийшли. До наступного разу! 👋");
   toast("Ви вийшли");
 });
-
-$("#doSetup").addEventListener("click", (e) => withBusy(e.currentTarget, async () => {
-  const owner = $("#owner").value.trim();
-  const repo = $("#repo").value.trim();
-  const branch = $("#branch").value.trim() || "main";
-  const token = $("#setupToken").value.trim();
-  const login = $("#setupLogin").value;
-  const password = $("#setupPassword").value;
-  const password2 = $("#setupPassword2").value;
-
-  if (!owner || !repo) throw new Error("Вкажіть власника й назву репозиторію.");
-  if (!token) throw new Error("Вставте GitHub-токен.");
-  if (!normLogin(login)) throw new Error("Придумайте логін для автора.");
-  if (password.length < 10)
-    throw new Error("Пароль закороткий: мінімум 10 символів, краще фраза з 4+ слів. Зашифрований файл публічний — короткий пароль підберуть.");
-  if (password !== password2) throw new Error("Паролі не збігаються.");
-  if (normLogin(password) === normLogin(login)) throw new Error("Пароль не має збігатися з логіном.");
-
-  const hadSession = session;
-  setSession({ owner, repo, branch, token, login: normLogin(login) }, false);
-  try {
-    log("Перевіряю токен…");
-    const repoInfo = await checkRepoAccess();
-    log(`Репозиторій знайдено: ${repoInfo.full_name}. Право запису перевіриться самим збереженням файлу доступу…`);
-
-    const existing = await getJsonFile(ENC_PATH, null);
-    if (existing.sha && !confirm("Доступ уже існує. Замінити логін, пароль і токен? Старий пароль одразу перестане працювати."))
-      throw new Error("Налаштування скасовано, старий доступ не змінено.");
-
-    log("Шифрую токен паролем автора…");
-    const enc = await encryptAccess(login, password, { owner, repo, branch, token });
-    await putJsonFile(ENC_PATH, enc, "admin: encrypted author access", existing.sha);
-    setSession(session, true);
-    $("#setupToken").value = ""; $("#setupPassword").value = ""; $("#setupPassword2").value = "";
-    log(`🎉 Готово! Автор тепер входить за логіном «${normLogin(login)}» і своїм паролем — GitHub йому не потрібен.`);
-    log("Передай логін і пароль дяді особисто. Сайт оновиться за 1–2 хвилини, після цього вхід запрацює і в нього.");
-    toast("Доступ створено 🎉");
-    loadProfileIntoForm();
-  } catch (err) {
-    if (!hadSession) setSession(null, false); else setSession(hadSession, false);
-    throw err;
-  }
-}));
 
 /* ---------- публікація ---------- */
 const slugify = (s = "") => s.toLowerCase()

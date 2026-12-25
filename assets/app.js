@@ -51,14 +51,14 @@ function toast(text) {
 
 function avatarHtml(cls = "post-avatar") {
   return profile.avatar
-    ? `<span class="${cls}"><img src="${esc(mediaUrl(profile.avatar))}" alt=""></span>`
+    ? `<span class="${cls}"><img src="${esc(mediaUrl(profile.avatar))}" alt="" onerror="this.parentNode.textContent='${esc(initials(profile.name))}'"></span>`
     : `<span class="${cls}">${esc(initials(profile.name))}</span>`;
 }
 
 function mediaHtml(item, controls = true) {
   const src = esc(mediaUrl(item.media));
   if (item.type === "video" && src) {
-    return `<div class="post-media"><video src="${src}" ${controls ? "controls" : ""} playsinline preload="metadata"></video></div>`;
+    return `<div class="post-media"><video src="${src}#t=0.1" ${controls ? "controls" : ""} playsinline preload="metadata"></video></div>`;
   }
   if (item.type === "photo" && src) {
     return `<div class="post-media"><img src="${src}" alt="${esc(item.title || item.caption || "Фото")}" loading="lazy"></div>`;
@@ -113,7 +113,7 @@ function renderStories() {
   $("#storiesRow").innerHTML = list.map((s, i) => {
     const src = esc(mediaUrl(s.media));
     const inner = s.type === "video" && src
-      ? `<video src="${src}" muted playsinline preload="metadata"></video>`
+      ? `<video src="${src}#t=0.1" muted playsinline preload="metadata"></video>`
       : s.type === "photo" && src
         ? `<img src="${src}" alt="">`
         : `<span class="story-fallback">✨</span>`;
@@ -131,7 +131,7 @@ function renderProfile() {
   document.title = (profile.name || "Олександр Поталов") + " — блог";
   const av = $("#avatar");
   av.innerHTML = profile.avatar
-    ? `<img src="${esc(mediaUrl(profile.avatar))}" alt="">`
+    ? `<img src="${esc(mediaUrl(profile.avatar))}" alt="" onerror="this.parentNode.textContent='${esc(initials(profile.name))}'">`
     : esc(initials(profile.name));
   $("#statPosts").textContent = posts.length;
   $("#statVideos").textContent = posts.filter(p => p.type === "video").length;
@@ -266,19 +266,46 @@ document.addEventListener("keydown", (e) => {
   if (!$("#storyViewer").hidden && e.key === "ArrowLeft") showStory(storyIndex - 1);
 });
 
-(async function init() {
+let dataSnapshot = "";
+
+async function loadData() {
   const [p, po, st] = await Promise.all([
     loadJson("data/profile.json", {}),
     loadJson("data/posts.json", { posts: [] }),
     loadJson("data/stories.json", { stories: [] })
   ]);
+  const snapshot = JSON.stringify([p, po, st]);
+  if (snapshot === dataSnapshot) return false;
+  dataSnapshot = snapshot;
   profile = p || {};
   posts = (po.posts || []).slice().sort((a, b) =>
     Number(!!b.pinned) - Number(!!a.pinned) || new Date(b.date) - new Date(a.date));
   stories = (st.stories || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  return true;
+}
+
+function renderAll() {
   renderProfile();
   renderStories();
   renderPosts();
+}
+
+async function refreshData() {
+  // Не перемальовуємо, поки відкрито пост чи історію, щоб не скидати відео.
+  if (!$("#postModal").hidden || !$("#storyViewer").hidden) return;
+  if (await loadData()) renderAll();
+}
+
+(async function init() {
+  await loadData();
+  renderAll();
   const m = location.hash.match(/^#post-(.+)$/);
   if (m) openPost(decodeURIComponent(m[1]));
+  // Нові публікації підтягуються самі: кожні 45 секунд і при поверненні на вкладку.
+  // (GitHub Pages після публікації ще 1–2 хвилини перезбирає сайт.)
+  setInterval(refreshData, 45000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshData();
+  });
+  window.addEventListener("focus", refreshData);
 })();

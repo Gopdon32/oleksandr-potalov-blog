@@ -22,7 +22,6 @@
 .admin-nav .nav-ico{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--surface-soft);font-size:16px;flex:0 0 auto}
 .admin-nav a.is-active .nav-ico{background:var(--card)}
 body:not(.authed) .admin-nav a.nav-author{opacity:.42;pointer-events:none}
-.admin-nav-note{margin:12px 6px 4px;padding:12px;border-radius:14px;background:var(--surface-soft);color:var(--muted);font-size:13px;line-height:1.55}
 
 /* Hero */
 .admin-hero{
@@ -42,10 +41,12 @@ body:not(.authed) .admin-nav a.nav-author{opacity:.42;pointer-events:none}
 .admin-hero h1{margin:0;font-size:clamp(25px,3.6vw,34px);letter-spacing:-.03em;color:#fff}
 .admin-hero p{margin:6px 0 0;color:rgba(255,255,255,.88);line-height:1.55;max-width:560px}
 .auth-pill{
-  margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;
-  background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.35);font-weight:750;font-size:14px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+  background:var(--surface-soft);border:1px solid var(--line);color:var(--muted);
+  font-weight:750;font-size:13.5px;white-space:nowrap;
 }
-body.authed .auth-pill{background:rgba(16,120,70,.5)}
+body.authed .auth-pill{background:rgba(22,163,74,.14);border-color:rgba(22,163,74,.4);color:#15803d}
+[data-theme="dark"] body.authed .auth-pill{color:#4ade80}
 
 /* Картки й форми */
 .admin-card{padding:28px;border-radius:26px;margin:0}
@@ -210,8 +211,7 @@ details.setup summary{font-size:15.5px}
 @media(max-width:940px){
   .admin-shell{grid-template-columns:1fr;padding-top:18px}
   .admin-nav{position:sticky;top:66px;z-index:15;padding:8px;border-radius:20px}
-  .admin-nav-title,.admin-nav-note{display:none}
-  .admin-nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .admin-nav-title,  .admin-nav-links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
   .admin-nav-links::-webkit-scrollbar{display:none}
   .admin-nav a{white-space:nowrap;padding:9px 12px}
   .admin-nav .nav-ico{width:26px;height:26px;font-size:14px}
@@ -222,7 +222,7 @@ details.setup summary{font-size:15.5px}
 @media(max-width:640px){
   .admin-card{padding:21px 18px;border-radius:22px}
   .admin-hero{padding:24px 20px}
-  .auth-pill{margin-left:0}
+  .auth-pill{padding:7px 10px;font-size:12.5px}
   .composer-actions .btn{width:100%}
   .segmented span{font-size:13px;padding:10px 3px}
 }
