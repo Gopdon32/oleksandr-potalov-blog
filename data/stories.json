@@ -1,6 +1,14 @@
 {
   "stories": [
     {
+      "id": "my3ilrxm5wgo",
+      "type": "video",
+      "caption": "",
+      "media": "media/stories/2026-12-25-video-2026-12-25-21-47-28-mp4-6zowrp.mp4",
+      "date": "2026-12-25T21:40:57.130Z",
+      "expiresAt": "2026-12-26T21:40:56.888Z"
+    },
+    {
       "id": "my3ieclq2s8d",
       "type": "video",
       "caption": "",
