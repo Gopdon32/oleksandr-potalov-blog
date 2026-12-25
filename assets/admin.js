@@ -113,7 +113,7 @@ async function api(path, options = {}) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const hint = r.status === 401 ? " Токен недійсний або прострочений — Денису треба повторити налаштування з новим токеном."
-      : r.status === 403 ? " Немає прав запису: токен має бути тільки на цей репозиторій з Contents: Read and write."
+      : r.status === 403 ? " Токен бачить репозиторій, але не має права запису. Відкрийте github.com/settings/personal-access-tokens → ваш токен → Repository access: Only select repositories → позначте цей репозиторій; Permissions → Contents → саме Read and write (за замовчуванням там Read-only!) → Update token. Потім поверніться сюди й натисніть кнопку ще раз — поля не зітруться."
       : r.status === 404 ? " Не знайдено: перевірте власника й назву репозиторію в налаштуванні."
       : r.status === 409 || r.status === 422 ? " Файл змінився — спробуйте ще раз."
       : "";
@@ -218,7 +218,7 @@ $("#doSetup").addEventListener("click", (e) => withBusy(e.currentTarget, async (
   try {
     log("Перевіряю токен…");
     const repoInfo = await checkRepoAccess();
-    log(`Токен працює: ${repoInfo.full_name} ✅`);
+    log(`Репозиторій знайдено: ${repoInfo.full_name}. Право запису перевіриться самим збереженням файлу доступу…`);
 
     const existing = await getJsonFile(ENC_PATH, null);
     if (existing.sha && !confirm("Доступ уже існує. Замінити логін, пароль і токен? Старий пароль одразу перестане працювати."))
